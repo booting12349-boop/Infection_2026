@@ -2974,6 +2974,15 @@ ndLoadHints();
   if (ENDPOINT.indexOf("http") !== 0) return;
 
   var lastSent = 0;
+  var lastSig = "";
+  // 진도 데이터 변경 여부 판별용(저장 길이 + 마지막 저장 시각)
+  function sig() {
+    try {
+      var r = localStorage.getItem("idpc_hub_v1") || "";
+      var i = r.lastIndexOf('"_ts":');
+      return r.length + ":" + (i >= 0 ? r.slice(i, i + 22) : "");
+    } catch (e) { return ""; }
+  }
 
   // 리포트 집계 (2026-11-07 수정)
   // - GUIDEQ 진도는 hub.gq, BANK(드릴) 진도는 hub.q 에 저장됨 → 둘 다 집계
@@ -3074,6 +3083,7 @@ ndLoadHints();
     var payload;
     try { payload = JSON.stringify(s); } catch (e) { return; }
     lastSent = now;
+    lastSig = sig();
     try {
       fetch(ENDPOINT, {
         method: "POST",
@@ -3089,8 +3099,24 @@ ndLoadHints();
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "hidden") send(true);
   });
+  window.addEventListener("pagehide", function () { send(true); });
 
   setInterval(function () { send(false); }, 5 * 60 * 1000);
+
+  // 2026-12-01: 풀이 직후 전송 — 창을 닫을 때 전송이 끊겨도 마지막 풀이까지 시트에 남도록
+  // 화면 조작 후 8초 동안 추가 조작이 없고, 진도 데이터가 바뀌었으면 전송(최소 15초 간격)
+  var pokeT = null;
+  function poke() {
+    clearTimeout(pokeT);
+    pokeT = setTimeout(function () {
+      if (sig() === lastSig) return;
+      if (Date.now() - lastSent < 15000) { poke(); return; }
+      send(true);
+    }, 8000);
+  }
+  ["pointerup", "touchend", "keyup"].forEach(function (ev) {
+    document.addEventListener(ev, poke, { passive: true, capture: true });
+  });
 })();
 </script>
 </body>
