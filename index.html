@@ -537,6 +537,7 @@ mark.hlmark.hasmemo{border-bottom:2px dotted var(--ink)}
 .unilb{font-weight:800;color:#a06c00;font-size:13px}.unilb2{font-weight:700;font-size:13px;color:#456;margin:10px 0 4px}
 .dgviewtog{display:flex;gap:6px;margin:6px 0 12px}.dgviewtog button{font-size:13px;padding:5px 12px;border-radius:16px;border:1px solid #bcd;background:#fff;cursor:pointer}.dgviewtog button.on{background:var(--teal-d);color:#fff;border-color:var(--teal-d)}
 .unidiff{border:1px solid #f0b4ae;background:#fff5f4;border-radius:6px;padding:8px 10px;margin:10px 0}.unidiff table{width:100%;border-collapse:collapse;font-size:13px;margin-top:4px}.unidiff th,.unidiff td{border:1px solid #f0cfcb;padding:4px 6px;vertical-align:top;text-align:left}
+.gttbl{border-collapse:collapse;width:100%;min-width:900px;font-size:13px;line-height:1.5}.gttbl th,.gttbl td{border:1px solid var(--line);padding:6px 8px;vertical-align:top;text-align:left}.gttbl th{background:var(--kr-wash);white-space:nowrap}.gts{font-weight:700;min-width:120px}.gttrap{background:var(--amber-wash)}.gttbl td:nth-child(4){min-width:90px}.gthid{color:var(--kr);cursor:pointer;background:var(--kr-wash);text-align:center}.gtref{font-size:12px;color:#777;min-width:70px}
 </style>
 </head>
 <body>
@@ -546,6 +547,7 @@ mark.hlmark.hasmemo{border-bottom:2px dotted var(--ink)}
     <button data-v="home">홈</button>
     <button data-v="curriculum">출제범위</button>
     <button data-v="mnem">암기</button>
+    <button data-v="gt">지침표</button>
     <button data-v="num">숫자·공식</button>
     <button data-v="drill">케이스 드릴</button>
     <button data-v="mock">모의고사</button>
@@ -880,12 +882,110 @@ function renderHlBook(){
   app().querySelectorAll('[data-hlbk]').forEach(b=>b.onclick=()=>{const s=map[b.dataset.hlbk];if(s&&s.open)s.open();});
 }
 
+/* ================= 지침표 (2026-12-11 추가) — 질환·상황별 권고 / 대안 / 기간 / 혼동 포인트 =================
+   내용은 허브 통합 정리본(DIGEST)의 출처 표기 내용에서 재배열한 것. 새 근거를 추가하지 않음. */
+const GT=[
+{topic:'tb',name:'결핵',guide:'결핵 진료지침 5판(질병관리청, 2024)',rows:[
+ {s:'감수성 폐결핵 초치료',r:'2HRZE / 4HR — INH 300 mg qd(체중 무관) · RIF 450 mg(<50 kg)/600 mg(≥50 kg) qd · EMB 800/1,200/1,600 mg(<50 / 50~70 / ≥70 kg) qd · PZA 1,000/1,500/2,000 mg(같은 체중 구간) qd',alt:'H·R 감수성 확인 시 EMB 중단 가능',dur:'6개월',trap:'이전 치료 종료 후 2년 이내 재발 → 유지기 3개월 연장(총 9개월) · INH·RIF 공복, EMB·PZA는 공복 또는 식후',ref:'표 1'},
+ {s:'잠복결핵감염',r:'4R: RIF 10 mg/kg(최대 600 mg) qd = 120회 · 3HR: INH 5 mg/kg(최대 300) + RIF 10 mg/kg(최대 600) qd = 90회',alt:'9H 270회(6H 180회) 선택적 · 3HP 주 1회 12회(INH 15 mg/kg, 최대 900 mg) · 1HP 28회(INH 300 + rifapentine 600 qd)',dur:'4R 4개월 / 3HR 3개월',trap:'치료 결정 전 활동성 결핵 배제 필수 · 소아 용량 다름(INH 10~15, RIF 15~20 mg/kg) · HIV 감염인 3HR 우선, TST 양성 5 mm',ref:'표 35'},
+ {s:'임신부',r:'2HREZ/4HRE(PZA 포함 표준) 또는 9HRE — 둘 다 권고(IIIA)',alt:'—',dur:'6개월 또는 9개월',trap:'INH 시 피리독신 10~50 mg/일 · aminoglycoside 금기(태아 청력) · 수유 가능(INH 시 피리독신 50 mg), FQ 금지',ref:'Ⅳ-1(145~146쪽)'},
+ {s:'CrCl <30 또는 투석',r:'INH 300 · RIF 600 · moxifloxacin 400 mg은 용량·간격 그대로 qd',alt:'EMB·PZA는 감량하지 않고 주 3회로 간격 연장',dur:'—',trap:'투석 환자는 모든 항결핵제를 투석 직후 투여',ref:'특수상황 표'},
+ {s:'만성 간질환(심하지 않음)',r:'INH + RIF + EMB (PZA 제외)',alt:'—',dur:'9개월',trap:'RIF 간손상 위험은 PZA·INH보다 현저히 낮음',ref:'특수상황 표'},
+ {s:'간독성·부작용 대응',r:'ALT(AST) 무증상 ≥5배 또는 간염 증상 + ≥3배 → 즉시 중단',alt:'≤2배로 감소하면 RFP → INH → PZA → EMB 순 재투여',dur:'—',trap:'약열: 2~3일 간격 RFP → INH → PZA · 혈소판감소(대개 RIF) → 재투여 금지 · 무증상 고요산혈증은 계속 복용 · 피리독신: INH 50, linezolid 50~100, cycloserine 100 mg/일',ref:'부작용 대응 표'},
+ {s:'치료 중단 후 재개',r:'집중기 중단 14일 미만 → 이어서 집중기 용량 완료',alt:'집중기 14일 이상 → 처음부터 재시작',dur:'—',trap:'유지기(6개월 요법): 16주 이내 80% 이상 복용 + 진단 시 균 음성 → 추가 치료 불필요',ref:'표 23'},
+ {s:'MDR-TB · 퀴놀론 감수성',r:'BPaLM 26주 — bedaquiline 400 mg qd 2주 → 200 mg 주 3회 · pretomanid 200 qd · linezolid 600 qd · moxifloxacin 400 qd',alt:'MDR-END 40주(levofloxacin·delamanid 100 bid·linezolid 600→300·PZA) · 장기요법 A군 3 + B군 1(최소 4제) 18~20개월',dur:'26주',trap:'BPaLM의 moxifloxacin은 대체 불가 · 9주 이내 linezolid 영구 중단 시 다른 요법 · MDR-END 배양 음전 3~6개월이면 52주',ref:'표 9·10·12'},
+ {s:'MDR-TB · 퀴놀론 내성(pre-XDR)',r:'BPaL 26주(bedaquiline·pretomanid·linezolid)',alt:'장기요법 A군 2 + B군 2 + C군 1(최소 5제)',dur:'26주(4~6개월 배양 양성 → 39주)',trap:'A군: Lfx/Mfx·bedaquiline·delamanid·linezolid / B군: cycloserine·clofazimine',ref:'표 7·약제내성 요법표'},
+ {s:'HIV 동반 결핵',r:'ART 시작: CD4 <50 → 결핵 치료 2주(늦어도 4주) 이내 · CD4 ≥50 → 8주 이내',alt:'RIF 병용 시 dolutegravir 50 mg bid · raltegravir 800 mg bid / PI·bictegravir 등은 병용 금기 → rifabutin',dur:'—',trap:'결핵성 수막염은 8주까지 ART 보류 가능 · IRIS 예방 prednisolone 40 mg 2주 + 20 mg 2주',ref:'표 18·HIV 동반 표'},
+ {s:'폐외결핵',r:'대부분 6개월(흉막·림프절·복막·속립성·비뇨생식기·심낭)',alt:'결핵성 수막염 2HRZE + 7~10HR(총 9~12개월) + 스테로이드',dur:'골·관절 6~9개월',trap:'수막염만 기간·스테로이드가 다름',ref:'폐외결핵 표'}
+]},
+{topic:'pneumonia',name:'폐렴',guide:'성인 CAP 항생제 사용지침 2018 · 국내 HAP 지침 2023 · IDSA/ATS 2016',rows:[
+ {s:'CAP 외래(CRB-65 0~1)',r:'amoxicillin 1 g tid 또는 호흡기 FQ 단독 — levofloxacin 750 qd · moxifloxacin 400 qd · gemifloxacin 320 qd',alt:'—',dur:'최소 5일 + 임상 안정',trap:'결핵 배제가 안 되면 FQ 회피 · 외래는 CRB-65, 응급실은 CURB-65',ref:'CAP 2018'},
+ {s:'CAP 입원 일반병실',r:'ceftriaxone 1~2 g qd · cefotaxime 1~2 g q8h · ampicillin/sulbactam 1.5~3 g q6h, 또는 호흡기 FQ 단독',alt:'비정형·중증 의심 → β-lactam + azithromycin 500 mg qd',dur:'최소 5일 + 임상 안정',trap:'입원 CAP 전원: 혈액배양·객담 + 소변 폐렴구균 항원 / 중등도·중증은 소변 Legionella 항원 추가',ref:'CAP 2018'},
+ {s:'CAP 중환자실(중증)',r:'ceftriaxone 1~2 g q24h(또는 amp/sul 3 g q6h) + azithromycin 500 mg q24h 또는 levofloxacin 750 mg q24h',alt:'녹농균: pip/tazo 4.5 g q6h · cefepime 2 g q8h · meropenem 1 g q8h 등 / MRSA: vancomycin 15 mg/kg q12h(AUC 400~600) 또는 linezolid 600 q12h',dur:'MRSA·녹농균 7일 · Legionella ≥14일',trap:'반드시 Legionella 커버 포함',ref:'CAP 2018'},
+ {s:'CAP 임상 안정·전환',r:'해열 · 맥박 ≤100 · 호흡수 ≤24 · SBP ≥90 · SaO2 ≥90%(PaO2 ≥60) · 경구 가능 · 의식 정상',alt:'IV→PO 3요건: 혈역학 안정·임상 호전·경구 복용 가능',dur:'최소 5일',trap:'숫자 기준(100·24·90·90·60) 바꿔 출제 주의',ref:'임상 안정 기준 표'},
+ {s:'HAP(사망 고위험 또는 90일 내 IV 항생제)',r:'pip/tazo 4.5 g q6h 또는 cefepime 2 g q8h + ciprofloxacin 400 mg q8h(또는 amikacin 15~20 mg/kg q24h) + vancomycin 15 mg/kg q8~12h',alt:'MRSA는 linezolid 600 mg q12h 가능',dur:'반응 좋으면 7~8일(국내 HAP KQ 9)',trap:'β-lactam 2개 조합 회피 · MRSA 커버: 90일 내 IV 항생제 또는 병동 MRSA >20%(또는 미상)',ref:'IDSA/ATS 2016 Table 3'},
+ {s:'VAP',r:'cefepime 2 g q8h 또는 meropenem 1 g q8h + ciprofloxacin 400 mg q8h(또는 amikacin) ± vancomycin',alt:'항녹농균 β-lactam 1제 + FQ/AG/colistin 중 1제',dur:'7~8일',trap:'MRSA 커버 기준 >10~20%(HAP는 >20%) · 녹농균 이중 커버: MDR 위험 또는 GNB 내성률 >10% · 단독요법 감수성 기준 >80%(중증 ≥85%)',ref:'IDSA/ATS 2016'}
+]},
+{topic:'bonejoint',name:'골관절',guide:'IDSA 2015 자연 척추 골수염 · IDSA 2013 PJI · 국내 골관절감염 권고안',rows:[
+ {s:'자연 척추 골수염(안정)',r:'영상유도 생검으로 균 확인 후 표적치료 — 경험적 항생제 보류',alt:'패혈증·불안정·진행성 신경증상 → 경험적 즉시',dur:'총 6주(정주 또는 고생체이용률 경구) · Brucella 3개월',trap:'S. aureus·Brucella 균혈증 + MRI 합당 → 생검 불필요',ref:'IDSA 2015'},
+ {s:'MSSA 골수염',r:'nafcillin 1.5~2 g IV q4~6h 또는 cefazolin 1~2 g IV q8h (A-I)',alt:'경구 step-down: rifampin + cipro/levo/TMP-SMX (B-II)',dur:'—',trap:'vancomycin은 재발률 높아 지양(A-II) · 경구 1세대 cephalosporin은 골 침투 낮아 금지(C-III)',ref:'국내 권고안'},
+ {s:'MRSA 골수염',r:'vancomycin(trough 15~20 mcg/mL)',alt:'teicoplanin',dur:'—',trap:'step-down은 rifampin 병용',ref:'국내 권고안'},
+ {s:'포도알균 PJI — DAIR·1단계 교체',r:'표적 정주 2~6주 + rifampin 300~450 mg PO bid → 경구 ciprofloxacin 750 mg bid(A-I) 또는 levofloxacin(A-II) 병용',alt:'—',dur:'총 3개월(고관절·견관절·족관절) · 슬관절 6개월',trap:'슬관절만 6개월 — 관절 바꿔 출제 주의',ref:'IDSA 2013 PJI'},
+ {s:'PJI — 2단계 교체·영구 절제',r:'정주 또는 고생체이용률 경구',alt:'—',dur:'4~6주 · 절단은 절단 후 24~48시간',trap:'rifampin 불필요',ref:'IDSA 2013 PJI'},
+ {s:'비포도알균 PJI',r:'DAIR·1단계 교체도 4~6주',alt:'—',dur:'4~6주',trap:'rifampin 적응 아님',ref:'IDSA 2013 PJI'},
+ {s:'화농성 관절염',r:'위험인자 없음: cefazolin · amp/sulbactam · nafcillin',alt:'MRSA 위험: vancomycin·teicoplanin / 그람음성·임균: ceftriaxone',dur:'4~6주(최소 2주 정주)',trap:'경험적 항생제 전 혈액배양·관절액 검사 필수',ref:'화농성 관절염 표'}
+]},
+{topic:'sti',name:'성매개',guide:'성매개감염 진료지침 2023(질병관리청·대한요로생식기감염학회)',rows:[
+ {s:'임질',r:'ceftriaxone 500 mg IM/IV 또는 1 g IV 단회',alt:'ceftriaxone 과민(단순 생식기): gentamicin 240 mg IM + azithromycin 2 g PO 단회, 또는 spectinomycin 2 g IM 단회',dur:'단회 · 파종성 1 g q24h 최소 10일',trap:'azithromycin 병합은 더 이상 권장하지 않음 · 클라미디아 미배제 시 doxycycline 병합 · 인두·임신부 임질은 대체요법 없음(반드시 ceftriaxone) · cefixime 권장 안 함(1C)',ref:'권고문 1~4'},
+ {s:'클라미디아',r:'doxycycline(또는 minocycline) 100 mg bid 7일 (1A)',alt:'임신부: azithromycin 1 g 단회 (1A)',dur:'7일',trap:'파트너 동시 치료',ref:'권고문 9~10'},
+ {s:'Mycoplasma genitalium',r:'azithromycin 500 mg 1회 → 250 mg qd 4일(총 1.5 g)',alt:'—',dur:'5일',trap:'총량 1.5 g',ref:'권고문 5~8'},
+ {s:'트리코모나스',r:'여성: metronidazole 500 mg bid 7일 (1A)',alt:'남성: metronidazole 2 g 단회',dur:'여 7일 / 남 단회',trap:'성별로 용법이 다름',ref:'권고문 14~15'},
+ {s:'매독 1기·2기·조기 잠복',r:'benzathine penicillin G 240만 단위 IM 단회(임신부·HIV 포함)',alt:'비임신 페니실린 알레르기: doxycycline 100 mg bid 14일',dur:'단회',trap:'임신부는 병기 무관 penicillin, 알레르기 시 탈감작 후 투여',ref:'요법표 24·75쪽 / 핵심질문 11'},
+ {s:'매독 후기 잠복·기간 미상·심혈관',r:'benzathine penicillin G 240만 단위 IM 주 1회 3회(총 720만 단위)',alt:'비임신 알레르기: doxycycline 100 mg bid 28일',dur:'3주',trap:'doxycycline 대안은 요법표가 아니라 본문 핵심질문 11',ref:'요법표·핵심질문 11'},
+ {s:'성기단순포진',r:'초회: acyclovir 400 mg tid · famciclovir 250 mg tid · valacyclovir 1 g bid 중 1개 7~10일',alt:'재발: acyclovir 800 mg bid · famciclovir 125 mg bid · valacyclovir 1 g qd 5일',dur:'초회 7~10일 / 재발 5일',trap:'초회 valacyclovir 1 g bid ↔ 재발 1 g qd · 연 4~6회 이상 재발 → 억제요법(2C)',ref:'성기단순포진 요법표'}
+]},
+{topic:'cns',name:'중추신경계',guide:'성인 세균성 수막염 권고안(Infect Chemother 2012) · J Neurocrit Care 2014',rows:[
+ {s:'지역사회 수막염 18~50세',r:'vancomycin 부하 25~30 mg/kg → 15~20 mg/kg q12h + ceftriaxone 2 g q12h(또는 cefotaxime 2 g q4~6h)',alt:'HSV 뇌염 감별 전까지 + acyclovir 10 mg/kg q8h',dur:'—',trap:'vancomycin 목적은 MRSA가 아니라 페니실린 내성 폐렴구균(PRSP) · 국내 본문 ceftriaxone 2 g q12~24h',ref:'표 4'},
+ {s:'>50세·면역저하·알코올중독',r:'위 조합 + ampicillin 2 g q4h(1일 최대 12 g) — Listeria',alt:'ampicillin 알레르기: TMP-SMX',dur:'—',trap:'본문은 "50세 이상", 표 4는 ">50세"로 표기가 다름',ref:'표 4'},
+ {s:'신경외과 수술 후·션트·두부외상',r:'vancomycin + ceftazidime 2 g q8h 또는 cefepime 2 g q8h',alt:'meropenem 2 g q8h',dur:'—',trap:'녹농균·그람음성 커버',ref:'표 4'},
+ {s:'β-lactam 중증 알레르기',r:'지역사회: moxifloxacin 400 mg q24h',alt:'의료관련: aztreonam · ciprofloxacin · carbapenem',dur:'—',trap:'지역사회는 녹농균 커버 불필요',ref:'권고안'},
+ {s:'폐렴구균 의심 — 보조 스테로이드',r:'dexamethasone 10 mg 첫 항생제 직전(또는 동시) → q6h',alt:'—',dur:'4일',trap:'이미 항생제 투여된 환자는 뒤늦게 시작하지 않음 · Cryptococcus 수막염에는 금기',ref:'권고안'},
+ {s:'수막염 고용량(외울 것)',r:'ceftriaxone 2 g q12h · cefotaxime 2 g q4~6h · ceftazidime 2 g q8h · cefepime 2 g q8h · meropenem 2 g q8h · ampicillin 2 g q4h · nafcillin 2 g q4h',alt:'cipro 400 q12h(녹농균 q8h) · levo 750 q24h · moxi 400 q24h',dur:'—',trap:'CNS 부적합: cefazolin·teicoplanin·aminoglycoside 전신 단독 → MSSA 수막염도 nafcillin 2 g q4h',ref:'용량 표'},
+ {s:'Cryptococcus 수막염',r:'유도: liposomal amphotericin B 3~4 mg/kg/일 + flucytosine 25 mg/kg q6h ≥2주',alt:'공고: fluconazole HIV 400 mg/일(이식 400~800) ≥8주 → 유지: HIV 200 mg/일 ≥12개월(이식 200~400 mg 6~12개월)',dur:'유도 2주 + 공고 8주 + 유지',trap:'ART는 유도 종료 후 시작(IRIS) · HIV 조절 = VL 미검출 3개월 이상 + CD4 ≥100',ref:'단계별 요법표'}
+]},
+{topic:'influenza',name:'인플루엔자',guide:'질병관리청 인플루엔자 관리지침 · 대한감염학회 중증 인플루엔자 진료지침 · 국내 허가사항',rows:[
+ {s:'치료(성인, >40 kg)',r:'oseltamivir 75 mg bid 5일',alt:'zanamivir 10 mg(2번 흡입) bid 5일 · peramivir 300 mg IV 15분 이상 단회(중증화 우려 600 mg) · baloxavir 단회(≥80 kg 80 mg / 40~<80 kg 40 mg)',dur:'5일 · peramivir·baloxavir 단회',trap:'고위험군·중증은 48시간이 지나도 투여 · 경구 가능하면 oseltamivir 우선',ref:'허가사항'},
+ {s:'중증 인플루엔자',r:'oseltamivir 150 mg bid(고용량)',alt:'—',dur:'중증 지속 시 5일 이상 연장 가능(BIII)',trap:'고용량 150 mg은 중증 지침 내용',ref:'중증 진료지침'},
+ {s:'노출 후 예방',r:'oseltamivir 75 mg qd 10일 · zanamivir 10 mg qd 10일',alt:'baloxavir 치료 용량과 같은 체중별 단회(1세 이상)',dur:'10일',trap:'peramivir는 예방 적응 없음 · baloxavir 10 mg 제형(10~<20 kg)은 예방 적응 없음 · 예방은 qd(치료는 bid)',ref:'허가사항'},
+ {s:'신기능',r:'oseltamivir CrCl <60 · peramivir CrCl <50에서 조절',alt:'—',dur:'—',trap:'간기능에 따라 조절하는 인플루엔자 약 없음',ref:'신기능 표'},
+ {s:'고위험군',r:'65세 이상 · 임신/출산 2주 이내 · 면역저하 · 소아 · 기저질환',alt:'—',dur:'—',trap:'18세 이하 아스피린 금지(Reye) · 가장 흔한 합병증 폐렴',ref:'관리지침'}
+]},
+{topic:'surgical',name:'수술 예방',guide:'ASHP 수술 예방 지침(2013) · CDC 2017 · SHEA/IDSA 2022 · 심평원 적정성 평가',rows:[
+ {s:'대부분의 수술',r:'cefazolin 2 g IV(≥120 kg 3 g, 소아 30 mg/kg) 절개 60분 이내',alt:'β-lactam 알레르기: 수술별 표의 대체약(clindamycin 900 mg · vancomycin 15 mg/kg 등)',dur:'24시간 미만(대개 단회)',trap:'cefazolin 재투여 4시간 또는 실혈 ≥1,500 mL',ref:'ASHP 용량표'},
+ {s:'vancomycin·FQ 사용 / MRSA 고위험',r:'vancomycin 15 mg/kg 절개 120분 이내 시작',alt:'MRSA 고위험은 cefazolin에 vancomycin 추가(단독 대체 아님)',dur:'24시간 미만',trap:'60분 vs 120분 — 주입시간이 긴 vancomycin·FQ만 120분',ref:'ASHP'},
+ {s:'수술 중 재투여 간격',r:'cefazolin 4 h · cefuroxime 1.5 g 4 h · cefoxitin 2 g 2 h · cefotetan 2 g 6 h · amp/sul 3 g 2 h · pip/tazo 3.375 g 2 h · clindamycin 900 mg 6 h',alt:'재투여 없음: metronidazole 500 mg · vancomycin · gentamicin 5 mg/kg · ceftriaxone 2 g · FQ',dur:'—',trap:'기준 = 반감기 약 2배 경과 또는 실혈 약 1,500 mL 이상 · cefoxitin이 cefazolin보다 훨씬 자주',ref:'ASHP 재투여 표'},
+ {s:'예방 항생제 종료',r:'24시간 이내 종료',alt:'—',dur:'—',trap:'HIRA: 퇴원처방 포함 24시간 · ASHP 2013: <24시간 · CDC 2017·SHEA 2022: 봉합 시 중단 · 배액관은 연장 사유 아님',ref:'종료 기준 비교표'}
+]},
+{topic:'uti',name:'요로감염',guide:'요로감염 항생제 사용지침 2018 · IDSA 2025 cUTI',rows:[
+ {s:'단순 방광염(국내 표 4)',r:'fosfomycin 3 g 1회 · ciprofloxacin 500(또는 250) mg bid 3일 · cefpodoxime 100 bid 5일 · cefdinir 100 tid 5일 · cefcapene 100 tid 5일 · cefditoren 100 tid 3일 · cefixime 400 qd/200 bid 3일',alt:'감수성 확인 후: amox/clav 500/125 bid 7일 · TMP-SMX 160/800 bid 3일 / 도입 후: nitrofurantoin 100 bid 5일 · pivmecillinam 400 tid 3일',dur:'약제별 1~7일',trap:'국내 내성률 TMP-SMX 약 40% · amox/clav 20~35% · cipro 약 20% · 전형적이면 배양 불필요(임신·남성·재발·비전형은 배양)',ref:'표 4'},
+ {s:'단순 신우신염(경구)',r:'ciprofloxacin 500 bid 7일(서방 1,000 qd 7~14일) · levofloxacin 500 qd 7일 또는 750 qd 5일 · TMP-SMX 160/800 bid 14일 · 경구 β-lactam 10~14일',alt:'내성 예상 시 ceftriaxone 1 g IV 1회 또는 aminoglycoside 24시간분 선투여 후 경구',dur:'5~14일',trap:'모든 급성 신우신염은 투여 전 소변배양 필수 · 입원은 정주 7~14일',ref:'국내 권고안·IDSA 2010 표 6'},
+ {s:'복잡성(IDSA 2025)',r:'패혈증 유무 → 내성 위험 → 알레르기 → 감수성표 순으로 선택',alt:'호전·경구 가능·적합 경구약 있으면 경구 전환(GNB 균혈증 포함)',dur:'FQ 5~7일 또는 다른 계열 7일 · 균혈증도 7일',trap:'기간은 첫 효과 항생제 투여일부터 · 감수성표 기준 쇼크 90%/패혈증 80% · 12개월 내 FQ 사용 시 FQ 회피 · nitrofurantoin·경구 fosfomycin은 부적합 · 당뇨·면역저하만으로 복잡성 아님',ref:'IDSA 2025'},
+ {s:'복잡성 — 요로 폐쇄',r:'광범위 항생제 + 감압 시술(배액)',alt:'—',dur:'배액·폐쇄 해소 시점부터 7~14일',trap:'기간 기산점이 배액 시점',ref:'국내 지침'},
+ {s:'임신부 세균뇨·방광염',r:'cephalexin 500 q6h · cefpodoxime 100 q12h · cefuroxime 250 q12h · fosfomycin 3 g 1회 · amoxicillin 500 q8h · nitrofurantoin 100 q12h',alt:'—',dur:'7일(ACOG 2023 5~7일)',trap:'무증상도 치료 · nitrofurantoin 38~42주·분만 임박 금기(2~3기 1차) · TMP-SMX 1기·분만 직전 금기 · FQ·tetracycline 전 기간 회피 · 곰팡이뇨는 치료 대상 아님',ref:'임신부 표'},
+ {s:'무증상 세균뇨',r:'치료 대상: 임신부 · 최근 장기이식 · 점막출혈 예상 비뇨기 시술 예정자',alt:'치료 안 함: 비임신 여성 · 양로원 · 당뇨 여성 · 척수손상 · 유치도뇨관',dur:'—',trap:'농뇨만으로는 치료 적응 아님',ref:'ASB 표'},
+ {s:'급성 세균성 전립선염',r:'남성 발열 요로감염은 단순 분류 전 전립선염 배제',alt:'—',dur:'10~14일(근거 부족)',trap:'—',ref:'IDSA 2025 · 국내 Q19/Q20'}
+]}
+];
+const GT_ALL=['tb','pneumonia','bonejoint','sti','cns','influenza','surgical','uti'];
+let GTT='tb', GTHIDE=false;
+function renderGT(){
+  DIGVIEW=null;
+  const g=GT.find(x=>x.topic===GTT)||GT[0];
+  const cell=(v,i,k)=>GTHIDE?`<td class="gtc gthid" data-gr="${i}${k}">탭하여 보기</td>`:`<td class="gtc${k==='trap'?' gttrap':''}">${esc(v)}</td>`;
+  app().innerHTML=`
+  <div class="card metric" style="margin-bottom:12px">
+    <div class="lab">📋 지침표 — 질환·상황별 1차 권고 / 대안 / 기간 / 혼동 포인트</div>
+    <div class="sub">허브 통합 정리본(출처 표기)에서 질환 단위로 재배열. 작성 ${GT.length}개 토픽(모의고사 오답률 높은 순). 나머지 토픽은 순차 추가 예정.<br>백지 인출: 「권고 가리기」 → 상황만 보고 약제·용량·기간을 쓴 뒤 칸을 탭해 확인.</div>
+  </div>
+  <div class="mntools"><button class="mntoggle ${GTHIDE?'on':''}" id="gthide">${GTHIDE?'가린 상태':'권고 가리기'}</button></div>
+  <div class="mnchips" id="gtchips">${GT.map(x=>`<button data-c="${x.topic}" class="${GTT===x.topic?'on':''}">${esc(x.name)} ${x.rows.length}</button>`).join('')}</div>
+  <div class="card" style="padding:12px;overflow-x:auto">
+    <div style="font-weight:700;margin-bottom:4px">${esc(g.name)}</div>
+    <div class="sub" style="margin-bottom:8px">근거: ${esc(g.guide)}</div>
+    <table class="gttbl"><thead><tr><th>상황</th><th>1차 권고 (1회량 × 간격)</th><th>대안 · 알레르기 · 내성</th><th>기간</th><th>혼동 포인트</th><th>위치</th></tr></thead>
+    <tbody>${g.rows.map((r,i)=>`<tr><td class="gts">${esc(r.s)}</td>${cell(r.r,i,'r')}${cell(r.alt,i,'alt')}${cell(r.dur,i,'dur')}${cell(r.trap,i,'trap')}<td class="gtref">${esc(r.ref)}</td></tr>`).join('')}</tbody></table>
+  </div>`;
+  $('#gthide').onclick=()=>{GTHIDE=!GTHIDE;renderGT();};
+  app().querySelectorAll('#gtchips button').forEach(b=>b.onclick=()=>{GTT=b.dataset.c;renderGT();window.scrollTo(0,0);});
+  app().querySelectorAll('.gthid').forEach(td=>td.onclick=()=>{const i=+td.dataset.gr.match(/^\d+/)[0],k=td.dataset.gr.replace(/^\d+/,'');td.textContent=g.rows[i][k];td.classList.remove('gthid');td.onclick=null;});
+}
+
 /* ================= router ================= */
 let VIEW='home';
 let DIGVIEW=null;
 function nav(v){VIEW=v;CZKEY=null;SESS=null;if(typeof ND!=='undefined')ND=null;clearInterval(MOCKT);if(v!=='drill')tSet(null);markVisit();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-  if(v==='home')renderHome(); else if(v==='curriculum')renderCurriculum(); else if(v==='mnem')renderMnem(); else if(v==='num')renderNum(); else if(v==='calc')renderCalc(); else if(v==='plan')renderPlan(); else if(v==='sync')renderSync(); else if(v==='mock')renderMockHome(); else if(v==='hlbook')renderHlBook(); else renderDrillHome();
+  if(v==='home')renderHome(); else if(v==='curriculum')renderCurriculum(); else if(v==='mnem')renderMnem(); else if(v==='gt')renderGT(); else if(v==='num')renderNum(); else if(v==='calc')renderCalc(); else if(v==='plan')renderPlan(); else if(v==='sync')renderSync(); else if(v==='mock')renderMockHome(); else if(v==='hlbook')renderHlBook(); else renderDrillHome();
   window.scrollTo(0,0);
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>nav(b.dataset.v));
