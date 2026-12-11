@@ -619,7 +619,7 @@ async function load(){
   ['q','gq'].forEach(g=>Object.values(S[g]).forEach(s=>{if(s&&s.wl===1&&(s.ws||0)>=WRONG_EXIT){s.wl=0;s.ws=0;}}));
 }
 const WRONG_EXIT=3; // 틀린 뒤 이만큼 맞히면 오답노트에서 빠짐
-function inWrong(s){return !!(s&&s.wl===1);}
+function inWrong(s){return !!(s&&s.wl===1&&!s.easy);} /* 2026-12-11: 쉬움 표시 문항은 오답노트 목록에서 제외(표시 해제 시 복귀) */
 let saveT=null;
 function save(){clearTimeout(saveT);saveT=setTimeout(async()=>{try{S.ndStat=ndStats();S.ndStat.day=today();S.ndStat.ids=ndPool().filter(ndActive).map(it=>it.id);S.ndNeed=ndNeed();}catch(e){} /* 2026-11-18: 진도 계획기가 드릴 대상 칸으로 다음 날 목표를 같은 규칙으로 다시 계산 */try{S.prog=Object.fromEntries(TOPICS.map(t=>{const p=topicProg(t.id);return [t.id,{qd:p.qd,qn:p.qn,cd:p.cd,cn:p.cn,acc:p.acc,full:p.full}];}));}catch(e){}if(SYNC.on&&!SYNC.applying)S._ts=Date.now();try{await STORE.set(KEY,JSON.stringify(S));}catch(e){}if(SYNC.on&&!SYNC.applying)SYNC.push();},150);}
 
@@ -689,7 +689,7 @@ function mockWrongBook(){
   Object.keys(seen).forEach(key=>{const m=mockItem(key);if(!m.it)return;
     const t=mockTopicOf(key)||'etc';const part=t==='biostat'?'공통':'전문';
     const g=groups[t]=groups[t]||{name:(TOPIC_BY[t]?TOPIC_BY[t].name:t),part,allG:[],allC:[],leftG:[],leftC:[],times:0};
-    const left=m.s&&m.s.wl===1; g.times+=seen[key];
+    const left=inWrong(m.s); g.times+=seen[key];
     (m.k==='g'?g.allG:g.allC).push(m.id); if(left)(m.k==='g'?g.leftG:g.leftC).push(m.id);});
   const order=Object.entries(groups).sort((a,b)=>(a[1].part===b[1].part?0:a[1].part==='공통'?-1:1)||((b[1].leftG.length+b[1].leftC.length)-(a[1].leftG.length+a[1].leftC.length)));
   const nAll=Object.keys(seen).length, nLeft=order.reduce((a,[,g])=>a+g.leftG.length+g.leftC.length,0);
@@ -1322,7 +1322,7 @@ function dailyStart(){const d=dailyGet();const left=d.ids.filter(id=>!dailyDone(
   if(!left.length){toast('오늘의 실전 끝 ✓ — 더 풀려면 「더보기」의 전체 복습으로');return;}
   nav('drill');startSession(left.slice(0,DAILY_PART),'오늘의 실전','daily');}
 function homeLists(kind){const cz=S.cz||{};return Object.keys(cz).filter(t=>DIG_BY_TOPIC[t]).map(t=>({t,n:Object.keys((kind==='miss'?cz[t].miss:cz[t].star)||{}).filter(k=>cz[t][kind][k]).length})).filter(x=>x.n);}
-function boxSum(st,ids){let un=0,wl=0,stable=0;ids.forEach(id=>{const s=st[id]||{};if(!s.seen)un++;if(s.wl===1)wl++;if((s.box||0)>=3)stable++;});return {un,wl,stable,total:ids.length};}
+function boxSum(st,ids){let un=0,wl=0,stable=0;ids.forEach(id=>{const s=st[id]||{};if(!s.seen)un++;if(inWrong(s))wl++;if((s.box||0)>=3)stable++;});return {un,wl,stable,total:ids.length};}
 function renderHome(){
   const c=currStats(), RS=roundSummary(), d=drillStats();
   const A=boxSum(S.q,BANK.map(b=>b.id)), G=boxSum(S.gq,GUIDEQ.map(g=>g.id));
@@ -2023,18 +2023,18 @@ function bindCurriculum(){
 const MODES={
   due:()=>BANK.filter(b=>isDue(b.id)).map(b=>b.id),
   wrong:()=>BANK.filter(b=>inWrong(S.q[b.id])).map(b=>b.id),
-  flag:()=>BANK.filter(b=>S.q[b.id].flag).map(b=>b.id),
+  flag:()=>BANK.filter(b=>S.q[b.id].flag&&!S.q[b.id].easy).map(b=>b.id),
   all:()=>BANK.map(b=>b.id),
   easy:()=>BANK.filter(b=>S.q[b.id]&&S.q[b.id].easy).map(b=>b.id),
 };
 /* 가이드라인 자가점검용 간격반복 — ACCP(MODES)와 별도로 S.gq를 본다 */
 const GMODES={
   due:()=>GUIDEQ.filter(g=>isDue(g.id,1)).map(g=>g.id),
-  seen:()=>GUIDEQ.filter(g=>S.gq[g.id].box>0).map(g=>g.id),
+  seen:()=>GUIDEQ.filter(g=>S.gq[g.id].box>0&&!S.gq[g.id].easy).map(g=>g.id),
   dueSeen:()=>GUIDEQ.filter(g=>S.gq[g.id].box>0&&isDue(g.id,1)).map(g=>g.id),
   wrong:()=>GUIDEQ.filter(g=>inWrong(S.gq[g.id])).map(g=>g.id),
-  flag:()=>GUIDEQ.filter(g=>S.gq[g.id].flag).map(g=>g.id),
-  box:n=>GUIDEQ.filter(g=>S.gq[g.id].box===n).map(g=>g.id),
+  flag:()=>GUIDEQ.filter(g=>S.gq[g.id].flag&&!S.gq[g.id].easy).map(g=>g.id),
+  box:n=>GUIDEQ.filter(g=>S.gq[g.id].box===n&&!S.gq[g.id].easy).map(g=>g.id),
   easy:()=>GUIDEQ.filter(g=>S.gq[g.id]&&S.gq[g.id].easy).map(g=>g.id),
 };
 function gqBoxes(){const b=[0,0,0,0,0,0];GUIDEQ.forEach(g=>b[S.gq[g.id].box]++);return b;}
@@ -2184,7 +2184,7 @@ function renderDrillHome(){
     chip('상 안 푼',items.filter(g=>g.level>=3&&!((S.gq[g.id]||{}).seen>0)).map(g=>g.id),LV[3].c);
     chip('안 푼',items.filter(g=>g.level<3&&!((S.gq[g.id]||{}).seen>0)).map(g=>g.id),'var(--muted)');
     chip('오답노트',items.filter(g=>inWrong(S.gq[g.id])).map(g=>g.id),'var(--bad)');
-    chip('별표',items.filter(g=>(S.gq[g.id]||{}).flag).map(g=>g.id),'var(--amber)');
+    chip('별표',items.filter(g=>{const x=S.gq[g.id]||{};return x.flag&&!x.easy;}).map(g=>g.id),'var(--amber)');
     if(sub.childNodes.length)cell.appendChild(sub);
   });
 
